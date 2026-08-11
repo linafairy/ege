@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Волк с Пароним-стрит — квест по паронимам ЕГЭ</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐺</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;700;900&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0a0e13; --ink2:#0d131b; --panel:#121a24; --panel2:#0f151d;
+  --gold:#e6b94d; --gold-dim:rgba(230,185,74,.28); --cream:#f0e6cf;
+  --up:#2fe08a; --down:#ff5d5d; --txt:#d9e1ec; --mut:#8b96a5;
+  --disp:'Unbounded',sans-serif; --body:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+[hidden]{display:none!important}
+::selection{background:var(--gold);color:#111}
+body{background:var(--ink);color:var(--txt);font-family:var(--body);font-size:16px;line-height:1.6;overflow-x:hidden}
+.bg-fx{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 500px at 15% -5%, rgba(230,185,74,.09), transparent 60%),
+    radial-gradient(800px 600px at 95% 10%, rgba(47,224,138,.05), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.018) 46px 47px),
+    var(--ink);
+}
+.noise{position:fixed;inset:0;z-index:98;pointer-events:none;opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");}
+.mono{font-family:var(--mono)}
+.gold{color:var(--gold)}
+.wrap{max-width:1140px;margin:0 auto;padding:0 22px}
+
+/* ── бегущая строка котировок ─────────────────── */
+.tape{background:#05070a;border-bottom:1px solid var(--gold-dim);overflow:hidden;white-space:nowrap}
+.tape-track{display:inline-flex;gap:2.6rem;padding:9px 0;width:max-content;animation:tape 46s linear infinite;font-family:var(--mono);font-size:13px;letter-spacing:.05em}
+.tape b{color:var(--cream);font-weight:500}
+.tup{color:var(--up)} .tdn{color:var(--down)} .tsep{color:var(--gold);opacity:.6}
+@keyframes tape{to{transform:translateX(-50%)}}
+
+/* ── HUD ──────────────────────────────────────── */
+.hud{position:sticky;top:0;z-index:60;background:rgba(8,11,16,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--gold-dim)}
+.hud-in{display:flex;align-items:center;gap:26px;padding:10px 22px;flex-wrap:wrap}
+.hud-logo{font-family:var(--disp);font-weight:700;font-size:13px;color:var(--gold);letter-spacing:.08em}
+.hud-cell{display:flex;flex-direction:column;gap:1px}
+.hud-lab{font-family:var(--mono);font-size:9px;letter-spacing:.22em;color:var(--mut)}
+#hudCap{font-family:var(--mono);font-weight:700;font-size:19px;color:var(--cream);transition:color .3s}
+#hudCap.f-up{color:var(--up)} #hudCap.f-dn{color:var(--down)}
+#hudStreak{font-family:var(--mono);font-size:15px;color:var(--mut)}
+#hudStreak.hot{color:var(--up)}
+#hudSpark{width:130px;height:36px}
+#hudLine{fill:none;stroke:var(--up);stroke-width:2;vector-effect:non-scaling-stroke}
+.hud-dots{display:flex;gap:7px;margin-left:auto;align-items:center}
+.dot{width:11px;height:11px;border-radius:50%;border:1px solid var(--gold-dim);transition:.3s}
+.dot.on{background:var(--gold);box-shadow:0 0 10px rgba(230,185,74,.6)}
+.dot.cur{border-color:var(--gold);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(230,185,74,.15)}}
+#muteBtn{background:none;border:1px solid var(--gold-dim);color:var(--cream);font-size:15px;width:36px;height:36px;cursor:pointer;border-radius:6px;transition:.2s}
+#muteBtn:hover{border-color:var(--gold)}
+
+/* ── типографика секций ───────────────────────── */
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--gold);display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.kicker::before{content:"";width:34px;height:1px;background:var(--gold)}
+h2.sec-t{font-family:var(--disp);font-weight:700;font-size:clamp(26px,4vw,44px);line-height:1.12;color:var(--cream)}
+.lm{overflow:hidden;display:block}
+.lm>span{display:block;transform:translateY(112%);transition:transform .85s cubic-bezier(.2,.7,.2,1)}
+.in .lm>span,.lm.in>span{transform:none}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease;transition-delay:var(--d,0s)}
+.rv.in{opacity:1;transform:none}
+
+/* ── кнопки ───────────────────────────────────── */
+.btn{font-family:var(--disp);font-weight:500;font-size:13px;letter-spacing:.14em;border:none;cursor:pointer;
+  padding:16px 30px;background:linear-gradient(180deg,#f3cf6f,#cf9c2e);color:#141005;
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+  transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 14px 34px rgba(230,185,74,.28)}
+.btn:active{transform:translateY(0)}
+.btn-ghost{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-dim);clip-path:none;padding:14px 26px;text-decoration:none;display:inline-block}
+.btn-ghost:hover{box-shadow:inset 0 0 0 1px var(--gold)}
+.btn-sm{padding:11px 20px;font-size:11px}
+
+/* ── экран-герой ─────────────────────────────── */
+.hero{padding:64px 0 40px;position:relative;overflow:hidden}
+.hero-chart{position:absolute;right:-40px;top:0;width:60%;height:100%;opacity:.4;pointer-events:none}
+.drawline{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 2.6s ease forwards .4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center;position:relative}
+.hero h1{font-family:var(--disp);font-weight:900;font-size:clamp(38px,6.4vw,76px);line-height:1.02;color:var(--cream);margin:0 0 22px}
+.hero h1 .g{color:var(--gold);text-shadow:0 0 40px rgba(230,185,74,.35)}
+.hero-sub{font-size:clamp(15px,1.6vw,18px);color:var(--mut);max-width:560px;margin-bottom:30px}
+.hero-sub b{color:var(--cream)}
+.hero-cta{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:34px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.mchip{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--mut);border:1px solid var(--gold-dim);padding:7px 13px;display:flex;gap:8px;align-items:center}
+.mchip i{width:7px;height:7px;border-radius:50%;background:var(--up);animation:pulse 1.6s infinite}
+
+/* терминал со свечами вместо фото */
+.hero-visual{position:relative}
+.term{background:#05070a;border:1px solid var(--gold-dim);position:relative;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.term-bar{display:flex;gap:6px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--gold-dim)}
+.term-bar span{width:9px;height:9px;border-radius:50%;background:#2a3442}
+.term-bar span:nth-child(1){background:var(--down)}
+.term-bar span:nth-child(2){background:var(--gold)}
+.term-bar span:nth-child(3){background:var(--up)}
+.term-bar em{margin-left:auto;font:11px var(--mono);font-style:normal;color:var(--mut);letter-spacing:.18em}
+.candles{display:block;width:100%;height:auto;
+  background:repeating-linear-gradient(0deg,transparent 0 26px,rgba(230,185,74,.06) 26px 27px)}
+.candles g{opacity:0;animation:cin .5s ease forwards}
+@keyframes cin{to{opacity:1}}
+.candles .cu rect{fill:var(--up)} .candles .cu line{stroke:var(--up)}
+.candles .cd rect{fill:var(--down)} .candles .cd line{stroke:var(--down)}
+.candles .trend{fill:none;stroke:var(--gold);stroke-width:2}
+.term-rows{border-top:1px solid var(--gold-dim);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-family:var(--mono);font-size:13px}
+.trow{display:flex;justify-content:space-between;gap:12px}
+.trow b{color:var(--cream);font-weight:500;letter-spacing:.06em}
+.stamp{position:absolute;top:-16px;right:-12px;font-family:var(--disp);font-size:11px;letter-spacing:.2em;color:var(--gold);border:2px solid var(--gold);padding:8px 14px;transform:rotate(7deg);background:rgba(10,14,19,.85)}
+.tick-card{position:absolute;left:-26px;bottom:22px;background:#05070a;border:1px solid var(--gold-dim);padding:14px 18px;font-family:var(--mono);font-size:13px;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-8px)}}
+.tick-card b{color:var(--cream)}
+.band{border-top:1px solid var(--gold-dim);border-bottom:1px solid var(--gold-dim);margin-top:54px}
+.band-in{display:grid;grid-template-columns:repeat(3,1fr)}
+.band-cell{padding:26px 24px;border-right:1px solid var(--gold-dim)}
+.band-cell:last-child{border-right:none}
+.band-cell .n{font-family:var(--disp);font-weight:700;font-size:clamp(22px,3vw,34px);color:var(--gold)}
+.band-cell .l{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mut);margin-top:4px}
+
+/* ── инструктаж: бейдж вместо фото ────────────── */
+.brief{padding:80px 0;display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
+.boss-card{position:sticky;top:84px}
+.badge{background:linear-gradient(160deg,#141b26,#0b1017);border:1px solid var(--gold-dim);padding:22px;position:relative;transform:rotate(-1.2deg);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.badge-top{font-family:var(--mono);font-size:10px;letter-spacing:.25em;color:var(--mut);border-bottom:1px dashed var(--gold-dim);padding-bottom:12px;margin-bottom:18px}
+.badge-mid{display:flex;gap:18px;align-items:center}
+.badge-ava{width:78px;height:78px;flex:none;border:2px solid var(--gold);display:grid;place-items:center;font-size:40px;background:rgba(230,185,74,.08)}
+.badge-id b{font-family:var(--disp);color:var(--cream);font-size:17px;display:block;letter-spacing:.03em}
+.badge-id span{display:block;font-family:var(--mono);font-size:11px;color:var(--mut);letter-spacing:.12em;margin-top:5px}
+.badge-id span.gold{color:var(--gold)}
+.badge-bars{margin-top:18px;height:34px;opacity:.65;
+  background:repeating-linear-gradient(90deg,var(--cream) 0 2px,transparent 2px 5px,var(--cream) 5px 7px,transparent 7px 12px,var(--cream) 12px 13px,transparent 13px 17px)}
+.badge-stamp{position:absolute;right:16px;top:52px;transform:rotate(8deg);border:2px solid var(--up);color:var(--up);font-family:var(--disp);font-size:10px;letter-spacing:.18em;padding:6px 10px;opacity:.9}
+.boss-name{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--mut);margin-top:16px;text-align:center}
+.boss-name b{color:var(--gold)}
+.quote{border-left:3px solid var(--gold);padding:8px 0 8px 24px;font-style:italic;font-size:clamp(18px,2.2vw,24px);color:var(--cream);line-height:1.5;margin:26px 0 38px}
+.quote small{display:block;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:12px;letter-spacing:.15em}
+.rule{display:grid;grid-template-columns:64px 1fr;gap:20px;padding:22px 0;border-top:1px solid var(--gold-dim)}
+.rule:last-of-type{border-bottom:1px solid var(--gold-dim)}
+.rule .num{font-family:var(--disp);font-weight:900;font-size:30px;color:transparent;-webkit-text-stroke:1.5px var(--gold)}
+.rule h3{font-family:var(--disp);font-size:15px;font-weight:500;color:var(--cream);letter-spacing:.05em;margin-bottom:6px}
+.rule p{color:var(--mut);font-size:15px}
+.rule p b{color:var(--up)} .rule p b.r{color:var(--down)}
+
+/* ── игра ─────────────────────────────────────── */
+#scr-game{min-height:70vh;padding:60px 0 90px}
+.splash{max-width:760px;margin:0 auto;text-align:center;padding:40px 0}
+.splash-num{font-family:var(--disp);font-weight:900;font-size:clamp(64px,12vw,130px);line-height:1;color:transparent;-webkit-text-stroke:1.5px var(--gold);opacity:.85}
+.splash-title{font-family:var(--disp);font-weight:700;font-size:clamp(26px,4.4vw,46px);color:var(--cream);margin:18px 0 14px}
+.splash p{color:var(--mut);max-width:520px;margin:0 auto 26px}
+.prev-pl{font-family:var(--mono);font-size:13px;margin-bottom:22px;display:inline-block;border:1px dashed var(--gold-dim);padding:8px 16px}
+.round-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.round-tag{font-family:var(--mono);font-size:11px;letter-spacing:.25em;color:var(--gold)}
+.round-count{font-family:var(--mono);font-size:12px;color:var(--mut)}
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--gold-dim);padding:clamp(22px,4vw,44px);margin-top:18px;position:relative}
+.panel::before{content:"";position:absolute;top:-1px;left:-1px;width:26px;height:26px;border-top:2px solid var(--gold);border-left:2px solid var(--gold)}
+.panel::after{content:"";position:absolute;bottom:-1px;right:-1px;width:26px;height:26px;border-bottom:2px solid var(--gold);border-right:2px solid var(--gold)}
+.sent{font-size:clamp(19px,2.6vw,28px);font-weight:600;line-height:1.45;color:var(--cream);margin-bottom:30px}
+.blank{font-family:var(--mono);color:var(--gold);letter-spacing:.1em;border-bottom:2px dashed var(--gold);padding:0 6px}
+.blank.filled{border-bottom-style:solid}
+.blank.ok{color:var(--up);border-color:var(--up)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{font-family:var(--disp);font-weight:500;font-size:clamp(15px,2.2vw,22px);letter-spacing:.05em;padding:20px 16px;background:#0d1420;border:1px solid var(--gold-dim);color:var(--cream);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s,background .16s}
+.opt:hover:not(:disabled){transform:translateY(-3px);border-color:var(--gold);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.opt:disabled{cursor:default;opacity:.55}
+.opt.ok{opacity:1;background:rgba(47,224,138,.12);border-color:var(--up);color:var(--up)}
+.opt.bad{opacity:1;background:rgba(255,93,93,.12);border-color:var(--down);color:var(--down)}
+.opts3{grid-template-columns:repeat(3,1fr)}
+.expl{border-left:3px solid var(--gold);background:#0b1119;padding:16px 20px;margin-top:26px;font-size:15px;display:none}
+.expl.show{display:block;animation:fadeUp .5s ease}
+.expl b{color:var(--gold);font-family:var(--mono);font-size:11px;letter-spacing:.22em;display:block;margin-bottom:6px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}}
+.next-row{margin-top:26px;text-align:right}
+
+/* раунд 2 — пары */
+.match-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:34px}
+.match-col{display:flex;flex-direction:column;gap:12px}
+.match-lab{font-family:var(--mono);font-size:10px;letter-spacing:.25em;color:var(--mut);margin-bottom:4px}
+.chip{border:1px solid var(--gold-dim);background:#0d1420;padding:15px 18px;cursor:pointer;transition:.2s;font-size:15px;color:var(--txt);text-align:left}
+.chip-word{font-family:var(--disp);font-size:15px;color:var(--cream);letter-spacing:.04em}
+.chip:hover{border-color:var(--gold);transform:translateX(4px)}
+.chip.sel{border-color:var(--gold);background:rgba(230,185,74,.12);box-shadow:0 0 0 1px var(--gold)}
+.chip.done{border-color:var(--up);color:var(--up);pointer-events:none;opacity:.85}
+.chip.err{animation:shakeX .4s}
+@keyframes shakeX{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* раунд 3 — аудит */
+.audit-row{display:flex;gap:16px;padding:18px 20px;border:1px solid var(--gold-dim);background:#0d1420;margin-bottom:12px;cursor:pointer;transition:.2s;font-size:clamp(14px,1.8vw,17px);line-height:1.5}
+.audit-row:hover:not(.off){border-color:var(--gold);transform:translateX(6px)}
+.audit-row .idx{font-family:var(--mono);color:var(--gold);font-size:12px;padding-top:4px}
+.audit-row .hl{color:var(--gold);font-weight:700;letter-spacing:.04em}
+.audit-row.off{opacity:.45;pointer-events:none}
+.audit-row.badpick{border-color:var(--down);animation:shakeX .4s;opacity:.5}
+.audit-row.found{border-color:var(--up);background:rgba(47,224,138,.1)}
+.audit-msg{font-family:var(--mono);font-size:13px;color:var(--down);min-height:22px;margin:6px 0 14px}
+
+/* раунд 4 — блиц */
+.tbar{height:7px;background:#1a222d;margin-bottom:26px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--up))}
+.def-card{font-size:clamp(18px,2.4vw,26px);font-weight:600;color:var(--cream);margin-bottom:28px;line-height:1.4}
+.def-card::before{content:"ЛОТ № ";font-family:var(--mono);font-size:11px;letter-spacing:.25em;color:var(--gold);display:block;margin-bottom:10px}
+
+/* раунд 5 */
+.processing{display:none;text-align:center;padding:30px 0}
+.processing.show{display:block}
+.proc-txt{font-family:var(--mono);font-size:14px;letter-spacing:.25em;color:var(--gold);animation:pulse 1s infinite}
+.proc-bars{display:flex;gap:6px;justify-content:center;margin-top:18px}
+.proc-bars i{width:26px;height:5px;background:var(--gold);animation:pb .8s ease-in-out infinite}
+.proc-bars i:nth-child(2){animation-delay:.15s}.proc-bars i:nth-child(3){animation-delay:.3s}.proc-bars i:nth-child(4){animation-delay:.45s}
+@keyframes pb{50%{transform:scaleY(2.4);opacity:.5}}
+
+/* результаты */
+#scr-results{padding:70px 0 90px}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px}
+.res-card{background:var(--panel2);border:1px solid var(--gold-dim);padding:28px}
+.res-card h3{font-family:var(--mono);font-size:11px;letter-spacing:.25em;color:var(--mut);margin-bottom:18px}
+#resCap{font-family:var(--disp);font-weight:900;font-size:clamp(34px,5vw,52px);color:var(--up)}
+#resCap.neg{color:var(--down)}
+.stamp2{display:inline-block;border:4px double var(--gold);color:var(--gold);font-family:var(--disp);font-weight:700;font-size:clamp(14px,2vw,20px);letter-spacing:.12em;padding:14px 26px;transform:rotate(-5deg);margin:20px 0 8px;animation:stampIn .6s cubic-bezier(.2,1.8,.4,1) both .3s}
+@keyframes stampIn{from{transform:rotate(-5deg) scale(3);opacity:0}}
+.rank-desc{color:var(--mut);font-size:14px}
+table.pl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+table.pl td{padding:11px 6px;border-bottom:1px dashed rgba(230,185,74,.18)}
+table.pl td:last-child{text-align:right}
+.pl .pos{color:var(--up)} .pl .neg{color:var(--down)}
+#resChart{width:100%;height:auto;display:block}
+.res-actions{display:flex;gap:16px;margin-top:36px;flex-wrap:wrap}
+#copyBtn.copied{background:linear-gradient(180deg,#6ee7a8,#1fa863)}
+
+/* досье */
+#dossier{padding:90px 0 100px;border-top:1px solid var(--gold-dim);background:linear-gradient(180deg,transparent,rgba(230,185,74,.03))}
+.dossier-sub{color:var(--mut);max-width:640px;margin:14px 0 30px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:34px}
+.fchip{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--mut);background:none;border:1px solid var(--gold-dim);padding:9px 18px;cursor:pointer;transition:.2s}
+.fchip:hover{color:var(--cream);border-color:var(--gold)}
+.fchip.act{background:var(--gold);color:#141005;border-color:var(--gold);font-weight:700}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.d-card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--gold-dim);padding:22px 22px 20px;position:relative;transition:transform .25s,border-color .25s,box-shadow .25s}
+.d-card:hover{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.d-card .tag{position:absolute;top:0;right:0;font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--gold);background:rgba(230,185,74,.1);padding:5px 10px;border-left:1px solid var(--gold-dim);border-bottom:1px solid var(--gold-dim)}
+.d-card h3{font-family:var(--disp);font-size:16px;font-weight:700;color:var(--gold);margin-bottom:12px;line-height:1.3}
+.d-card .mean{font-size:13.5px;color:var(--txt);margin-bottom:12px}
+.d-card .mean b{color:var(--cream)}
+.d-card .ex{font-size:12.5px;font-style:italic;color:var(--mut);border-top:1px dashed rgba(230,185,74,.2);padding-top:10px;font-family:var(--mono)}
+.d-card.hide{display:none}
+
+footer{border-top:1px solid var(--gold-dim);padding:34px 0 44px;font-family:var(--mono);font-size:12px;color:var(--mut);letter-spacing:.06em}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* эффекты */
+#rain{position:fixed;inset:0;pointer-events:none;z-index:115;overflow:hidden}
+.bill{position:absolute;top:-50px;width:52px;height:28px;border-radius:3px;background:linear-gradient(160deg,#43d682,#177a48);border:1px solid #0b5;display:flex;align-items:center;justify-content:center;color:#04331f;font:700 15px var(--mono);animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(560deg)}}
+#hitflash{position:fixed;inset:0;z-index:110;pointer-events:none;opacity:0;transition:opacity .12s;background:radial-gradient(circle,transparent 35%,rgba(255,60,60,.35))}
+#hitflash.on{opacity:1}
+.shake{animation:shakeB .42s}
+@keyframes shakeB{15%{transform:translateX(-9px)}30%{transform:translateX(8px)}45%{transform:translateX(-6px)}60%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.fd{position:fixed;z-index:120;pointer-events:none;font:700 18px var(--mono);animation:fd 1.25s ease-out forwards;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.fd.up{color:var(--up)} .fd.dn{color:var(--down)}
+@keyframes fd{to{transform:translateY(-64px);opacity:0}}
+.screen.enter{animation:scrIn .5s ease}
+@keyframes scrIn{from{opacity:0;transform:translateY(16px)}}
+
+@media (max-width:900px){
+  .hero-grid,.brief,.res-grid{grid-template-columns:1fr}
+  .boss-card{position:static}
+  .match-grid{grid-template-columns:1fr}
+  .opts,.opts3{grid-template-columns:1fr}
+  .band-in{grid-template-columns:1fr}
+  .band-cell{border-right:none;border-bottom:1px solid var(--gold-dim)}
+  .tick-card{left:8px}
+  .hud-in{gap:16px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .tape-track{animation:none}
+  .candles g{opacity:1}
+  .drawline{stroke-dashoffset:0}
+  .lm>span{transform:none}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-fx"></div>
+<div class="noise"></div>
+<div id="hitflash"></div>
+<div id="rain"></div>
+
+<!-- ═══ БЕГУЩАЯ СТРОКА КОТИРОВОК ═══ -->
+<div class="tape" aria-hidden="true"><div class="tape-track" id="tapeTrack"></div></div>
+
+<!-- ═══ HUD ═══ -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-in wrap">
+    <div class="hud-logo">🐺 PSC&nbsp;·&nbsp;ТЕРМИНАЛ</div>
+    <div class="hud-cell"><span class="hud-lab">КАПИТАЛ</span><span id="hudCap">$10 000</span></div>
+    <div class="hud-cell"><span class="hud-lab">СЕРИЯ</span><span id="hudStreak">×1</span></div>
+    <div class="hud-cell"><span class="hud-lab">КОТИРОВКИ</span>
+      <svg id="hudSpark" viewBox="0 0 130 36" preserveAspectRatio="none"><polyline id="hudLine" points=""/></svg>
+    </div>
+    <div class="hud-dots" id="hudDots" title="Раунды">
+      <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    </div>
+    <button id="muteBtn" title="Звук">🔊</button>
+  </div>
+</div>
+
+<main>
+<!-- ═══ ЭКРАН 1: ТЕРМИНАЛ ОТКРЫТ ═══ -->
+<section id="scr-intro" class="screen">
+  <div class="hero">
+    <svg class="hero-chart" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+      <polyline class="drawline" pathLength="100" points="0,268 55,246 110,256 165,205 220,222 275,168 330,186 385,128 440,142 495,84 550,96 600,52" fill="none" stroke="#e6b94d" stroke-width="2"/>
+      <polyline class="drawline" pathLength="100" style="animation-delay:.9s" points="0,150 70,168 140,160 210,196 280,188 350,224 420,214 490,248 560,242 600,262" fill="none" stroke="#ff5d5d" stroke-width="1.6" opacity=".7"/>
+    </svg>
+    <div class="wrap hero-grid">
+      <div>
+        <div class="kicker rv in">ТРЕНИРОВОЧНЫЙ ТЕРМИНАЛ · ЗАДАНИЕ 5 ЕГЭ · РУССКИЙ ЯЗЫК</div>
+        <h1><span class="lm"><span data-scr>ВОЛК С</span></span><span class="lm"><span class="g" data-scr>ПАРОНИМ-СТРИТ</span></span></h1>
+        <p class="hero-sub rv in" style="--d:.15s">Квест-тренажёр по паронимам. Каждое верное слово — <b>плюс к капиталу</b>, каждая ошибка — <b>обвал котировок</b>. Пять раундов, один рынок, ноль шпаргалок. Только нюх.</p>
+        <div class="hero-cta rv in" style="--d:.25s">
+          <button class="btn" id="startBtn">НАЧАТЬ ТОРГИ →</button>
+          <a class="btn btn-ghost" href="#dossier">ДОСЬЕ ИНСАЙДЕРА ↓</a>
+        </div>
+        <div class="chips rv in" style="--d:.35s">
+          <span class="mchip"><i></i>РЫНОК: ОТКРЫТ</span>
+          <span class="mchip">ПАРОНИМОВ В ИГРЕ: 24</span>
+          <span class="mchip">СТАРТОВЫЙ КАПИТАЛ: $10 000</span>
+        </div>
+      </div>
+      <div class="hero-visual rv in" style="--d:.2s">
+        <div class="term">
+          <div class="term-bar"><span></span><span></span><span></span><em>PSC·TERMINAL v9.2</em></div>
+          <svg class="candles" viewBox="0 0 320 190" aria-hidden="true">
+            <g class="cd" style="animation-delay:.05s"><line x1="19" y1="128" x2="19" y2="168" stroke-width="2"/><rect x="12" y="136" width="14" height="22"/></g>
+            <g class="cu" style="animation-delay:.11s"><line x1="44" y1="116" x2="44" y2="158" stroke-width="2"/><rect x="37" y="124" width="14" height="24"/></g>
+            <g class="cu" style="animation-delay:.17s"><line x1="69" y1="100" x2="69" y2="144" stroke-width="2"/><rect x="62" y="108" width="14" height="26"/></g>
+            <g class="cd" style="animation-delay:.23s"><line x1="94" y1="106" x2="94" y2="146" stroke-width="2"/><rect x="87" y="114" width="14" height="20"/></g>
+            <g class="cu" style="animation-delay:.29s"><line x1="119" y1="88" x2="119" y2="132" stroke-width="2"/><rect x="112" y="96" width="14" height="26"/></g>
+            <g class="cu" style="animation-delay:.35s"><line x1="144" y1="72" x2="144" y2="114" stroke-width="2"/><rect x="137" y="80" width="14" height="24"/></g>
+            <g class="cd" style="animation-delay:.41s"><line x1="169" y1="80" x2="169" y2="116" stroke-width="2"/><rect x="162" y="88" width="14" height="18"/></g>
+            <g class="cu" style="animation-delay:.47s"><line x1="194" y1="58" x2="194" y2="104" stroke-width="2"/><rect x="187" y="66" width="14" height="28"/></g>
+            <g class="cu" style="animation-delay:.53s"><line x1="219" y1="44" x2="219" y2="84" stroke-width="2"/><rect x="212" y="52" width="14" height="22"/></g>
+            <g class="cd" style="animation-delay:.59s"><line x1="244" y1="50" x2="244" y2="80" stroke-width="2"/><rect x="237" y="58" width="14" height="14"/></g>
+            <g class="cu" style="animation-delay:.65s"><line x1="269" y1="28" x2="269" y2="70" stroke-width="2"/><rect x="262" y="36" width="14" height="26"/></g>
+            <g class="cu" style="animation-delay:.71s"><line x1="294" y1="10" x2="294" y2="50" stroke-width="2"/><rect x="287" y="18" width="14" height="24"/></g>
+            <polyline class="trend drawline" pathLength="100" style="animation-delay:1s" points="19,140 44,128 69,112 94,120 119,100 144,84 169,92 194,70 219,56 244,62 269,40 294,22"/>
+          </svg>
+          <div class="term-rows">
+            <div class="trow"><b>ПАРОНИМЫ INC.</b><span class="tup">▲ +24,6%</span></div>
+            <div class="trow"><b>ЗАДАНИЕ·5 ЕГЭ</b><span class="tup">▲ +9,9%</span></div>
+            <div class="trow"><b>ОШИБКИ В СЛОВАХ</b><span class="tdn">▼ −13,2%</span></div>
+          </div>
+          <div class="stamp">TOP SECRET · ИНСАЙД</div>
+          <div class="tick-card">ПОРТФЕЛЬ ДНЯ<br><b>ПАРОНИМЫ&nbsp;INC. ▲ +24,6%</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="band"><div class="wrap band-in">
+      <div class="band-cell rv" style="--d:.1s"><div class="n">5</div><div class="l">РАУНДОВ ТОРГОВ</div></div>
+      <div class="band-cell rv" style="--d:.2s"><div class="n">16+</div><div class="l">ПАР ПАРОНИМОВ В ДОСЬЕ</div></div>
+      <div class="band-cell rv" style="--d:.3s"><div class="n">×4</div><div class="l">МАКСИМАЛЬНЫЙ МНОЖИТЕЛЬ СЕРИИ</div></div>
+    </div></div>
+  </div>
+
+  <div class="wrap brief">
+    <div class="boss-card rv">
+      <div class="badge">
+        <div class="badge-top">ПАРОНИМ-СТРИТ КАПИТАЛ · СЛУЖЕБНОЕ УДОСТОВЕРЕНИЕ</div>
+        <div class="badge-mid">
+          <div class="badge-ava">🐺</div>
+          <div class="badge-id">
+            <b>ДЖОРДАН ВОЛКОВ</b>
+            <span>СТАРШИЙ ПАРТНЁР · ОТДЕЛ ПАРОНИМОВ</span>
+            <span class="gold">ДОСТУП: УРОВЕНЬ «А» · №005</span>
+          </div>
+        </div>
+        <div class="badge-bars"></div>
+        <div class="badge-stamp">ДОПУЩЕН К ТОРГАМ</div>
+      </div>
+      <div class="boss-name"><b>ДЖОРДАН ВОЛКОВ</b> · СТАРШИЙ ПАРТНЁР «ПАРОНИМ-СТРИТ КАПИТАЛ»</div>
+    </div>
+    <div>
+      <div class="kicker rv">ИНСТРУКТАЖ ПЕРЕД СМЕНАМИ</div>
+      <h2 class="sec-t"><span class="lm"><span>Правила этого этажа</span></span></h2>
+      <blockquote class="quote rv" style="--d:.1s">«Я не уйду, пока ты не выучишь все паронимы! Запомни: «надеть» и «одеть» — это разные акции. Путать их — прямой путь к маржин-коллу.»
+        <small>— ДЖ. ВОЛКОВ, НА ПЯТИМИНУТКЕ, ПЕРЕД КОФЕ</small>
+      </blockquote>
+      <div class="rule rv" style="--d:.15s"><div class="num">01</div><div><h3>ВЕРНОЕ СЛОВО = ПРИБЫЛЬ</h3><p>Каждый правильный ответ пополняет капитал. Серия верных сделок включает множитель <b>до ×4</b> — бычий бег по паронимам.</p></div></div>
+      <div class="rule rv" style="--d:.25s"><div class="num">02</div><div><h3>ОШИБКА = ОБВАЛ</h3><p>Неверное слово — минус деньги, серия сгорает, котировки краснеют, экран трясётся. Рынок ничего не прощает.</p></div></div>
+      <div class="rule rv" style="--d:.35s"><div class="num">03</div><div><h3>ПЯТЬ РАУНДОВ — ОДИН РАНГ</h3><p>Бинарные опционы → фьючерсы на значения → аудит в формате задания 5 → блиц на 8 секунд → сделка века. В финале — ранг, график и отчёт акционерам.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ЭКРАН 2: ИГРА ═══ -->
+<section id="scr-game" class="screen" hidden><div class="wrap" id="gameWrap"></div></section>
+
+<!-- ═══ ЭКРАН 3: ОТЧЁТ АКЦИОНЕРАМ ═══ -->
+<section id="scr-results" class="screen" hidden>
+  <div class="wrap">
+    <div class="kicker">ИТОГИ ТОРГОВОЙ СЕССИИ</div>
+    <h2 class="sec-t"><span class="lm in"><span>Отчёт для акционеров</span></span></h2>
+    <div class="stamp2" id="resRank">ВОЛК ПАРОНИМ-СТРИТ</div>
+    <p class="rank-desc" id="resDesc"></p>
+    <div class="res-grid">
+      <div class="res-card rv">
+        <h3>ФИНАЛЬНЫЙ КАПИТАЛ</h3>
+        <div id="resCap">$0</div>
+        <div class="mono" style="font-size:12px;color:var(--mut);margin-top:6px">СТАРТ: $10 000 · ДОХОДНОСТЬ: <span id="resPct"></span></div>
+        <h3 style="margin-top:26px">P&L ПО РАУНДАМ</h3>
+        <table class="pl" id="plTable"></table>
+      </div>
+      <div class="res-card rv" style="--d:.15s">
+        <h3>ДИНАМИКА КОТИРОВОК</h3>
+        <svg id="resChart" viewBox="0 0 700 240" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <div class="res-actions">
+      <button class="btn" id="replayBtn">СЫГРАТЬ ЕЩЁ РАЗ →</button>
+      <button class="btn btn-ghost" id="copyBtn">СКОПИРОВАТЬ ОТЧЁТ</button>
+      <a class="btn btn-ghost" href="#dossier">ОТКРЫТЬ ДОСЬЕ ↓</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ДОСЬЕ ИНСАЙДЕРА ═══ -->
+<section id="dossier">
+  <div class="wrap">
+    <div class="kicker">СЕКРЕТНЫЕ МАТЕРИАЛЫ</div>
+    <h2 class="sec-t"><span class="lm"><span>Досье инсайдера: словарь паронимов</span></span></h2>
+    <p class="dossier-sub">Выучи эти карточки наизусть — и задание 5 закроется само. Наведи на карточку, отфильтруй по типу и торгуй только правильными словами.</p>
+    <div class="filters" id="filters">
+      <button class="fchip act" data-f="all">ВСЕ АКТИВЫ</button>
+      <button class="fchip" data-f="сущ">СУЩЕСТВИТЕЛЬНЫЕ</button>
+      <button class="fchip" data-f="прил">ПРИЛАГАТЕЛЬНЫЕ</button>
+      <button class="fchip" data-f="глаг">ГЛАГОЛЫ</button>
+      <button class="fchip" data-f="смеш">РАЗНОЕ</button>
+    </div>
+    <div class="d-grid" id="dGrid"></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <span>© 2026 «ПАРОНИМ-СТРИТ КАПИТАЛ» · НЕ ЯВЛЯЕТСЯ ИНВЕСТИЦИОННОЙ РЕКОМЕНДАЦИЕЙ. ПАРОНИМЫ — ЯВЛЯЮТСЯ.</span>
+  <span>ЗАДАНИЕ 5 ЕГЭ: НАЙДИ ОШИБКУ В ПАРОНИМЕ · ТОРГУЙ С УМОМ 🐺</span>
+</div></footer>
+
+<script>
+/* ═══════════ СЛУЖЕБНОЕ ═══════════ */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const fmt = n => '$' + Math.round(n).toLocaleString('ru-RU');
+
+/* звук (WebAudio) */
+let AC=null, muted=false;
+function ac(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } return AC; }
+function tone(f,d,type='sine',g=.11,delay=0){
+  const c=ac(); if(!c||muted) return;
+  const o=c.createOscillator(), v=c.createGain(), t=c.currentTime+delay;
+  o.type=type; o.frequency.value=f; o.connect(v); v.connect(c.destination);
+  v.gain.setValueAtTime(0,t); v.gain.linearRampToValueAtTime(g,t+.012); v.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.start(t); o.stop(t+d+.05);
+}
+const SFX={
+  click:()=>tone(880,.06,'square',.04),
+  ok:()=>{tone(659,.09,'triangle',.12);tone(988,.16,'triangle',.12,.09);},
+  cash:()=>{tone(1319,.07,'square',.06);tone(1760,.22,'triangle',.12,.07);},
+  bad:()=>{tone(150,.3,'sawtooth',.11);tone(110,.34,'sawtooth',.09,.06);},
+  tick:()=>tone(1250,.03,'square',.035),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.12,i*.11))
+};
+$('#muteBtn').onclick=()=>{muted=!muted;$('#muteBtn').textContent=muted?'🔇':'';if(!muted)SFX.click();};
+document.addEventListener('pointerdown',()=>ac(),{once:true});
+
+/* бегущая строка */
+const TAPE=[['АДРЕСАТ','▲ 12,4%',1],['НЕВЕЖДА','▼ 3,1%',0],['АБОНЕМЕНТ','▲ 8,7%',1],['ЭФФЕКТИВНЫЙ','▲ 21,0%',1],
+['ОДЕТЬ','▼ 5,5%',0],['НАДЕТЬ','▲ 5,5%',1],['ВЕТРЕНАЯ','▲ 2,2%',1],['ДОСТАТОЧНЫЙ','▼ 1,8%',0],
+['ПРЕДОСТАВИТЬ','▲ 6,9%',1],['НЕВЕЖА','▼ 4,4%',0],['ЖИЛОЙ','▲ 3,3%',1],['КОМАНДИРОВОЧНЫЕ','▲ 9,2%',1]];
+$('#tapeTrack').innerHTML=(TAPE.map(t=>`<span><b>${t[0]}</b> <span class="${t[2]?'tup':'tdn'}">${t[1]}</span></span><span class="tsep">◆</span>`).join('')).repeat(2);
+
+/* скрэмбл-декодирование заголовков */
+function scramble(el){
+  const orig = el.dataset.text || el.textContent; el.dataset.text = orig;
+  if(RM){ el.textContent=orig; return; }
+  const chars='₽$%#▲▼@&ЖЩФХЗ'; let i=0; clearInterval(el._si);
+  el._si=setInterval(()=>{ i++;
+    el.textContent=[...orig].map((c,j)=> j<i||c===' ' ? c : chars[Math.random()*chars.length|0]).join('');
+    if(i>=orig.length) clearInterval(el._si);
+  },28);
+}
+addEventListener('load',()=>{ document.querySelectorAll('[data-scr]').forEach((e,i)=>setTimeout(()=>scramble(e),300+i*420)); });
+
+/* появление при скролле */
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);} }),{threshold:.18});
+document.querySelectorAll('.rv,.lm').forEach(el=>io.observe(el));
+
+/* эффекты */
+function moneyRain(n){
+  if(RM) return;
+  const box=$('#rain');
+  for(let i=0;i<n;i++){
+    const b=document.createElement('div'); b.className='bill'; b.textContent='$';
+    b.style.left=Math.random()*100+'%';
+    b.style.animationDuration=(1.7+Math.random()*1.6)+'s';
+    b.style.animationDelay=(Math.random()*.5)+'s';
+    box.appendChild(b); setTimeout(()=>b.remove(),4200);
+  }
+}
+function crashFX(){
+  if(RM) return;
+  $('#hitflash').classList.add('on'); setTimeout(()=>$('#hitflash').classList.remove('on'),260);
+  const g=$('#scr-game'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+}
+function floatDelta(delta,anchor){
+  const r=(anchor||$('#hudCap')).getBoundingClientRect();
+  const d=document.createElement('div'); d.className='fd '+(delta>0?'up':'dn');
+  d.textContent=(delta>0?'+':'−')+fmt(Math.abs(delta)).slice(1);
+  d.style.left=(r.left+r.width/2-30)+'px'; d.style.top=(r.top-6)+'px';
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1300);
+}
+
+/* ═══════════ СОСТОЯНИЕ ═══════════ */
+let state;
+function freshState(){ return {cap:10000,shown:10000,streak:0,round:0,roundStart:10000,hist:[10000],pl:[],histCount:0}; }
+state=freshState();
+
+function drawSpark(){
+  const data=state.hist.length>1?state.hist:[state.cap,state.cap];
+  const w=130,h=36,p=4,min=Math.min(...data),max=Math.max(...data),span=(max-min)||1;
+  const pts=data.map((v,i)=>`${(p+i*(w-2*p)/(data.length-1)).toFixed(1)},${(h-p-(v-min)/span*(h-2*p)).toFixed(1)}`).join(' ');
+  const l=$('#hudLine'); l.setAttribute('points',pts);
+  l.style.stroke=data[data.length-1]>=data[0]?'var(--up)':'var(--down)';
+}
+function animCapital(){
+  const el=$('#hudCap'), from=state.shown, to=state.cap, t0=performance.now();
+  el.classList.toggle('f-up',to>from); el.classList.toggle('f-dn',to<from);
+  (function step(t){ const k=Math.min(1,(t-t0)/700), e=1-Math.pow(1-k,3);
+    el.textContent=fmt(from+(to-from)*e);
+    if(k<1) requestAnimationFrame(step); else { state.shown=to; setTimeout(()=>el.classList.remove('f-up','f-dn'),400); }
+  })(t0);
+}
+function markDots(n){
+  document.querySelectorAll('#hudDots .dot').forEach((d,i)=>{
+    d.className='dot'+(i<n-1?' on':i===n-1?' cur':'');
+  });
+}
+function updateStreakUI(){ const s=$('#hudStreak'); s.textContent='×'+Math.min(4,Math.max(1,state.streak))+(state.streak>=2?' 🐂':''); s.classList.toggle('hot',state.streak>=2); }
+
+function payout(delta,anchor){
+  state.cap+=delta; state.hist.push(state.cap); state.histCount++;
+  animCapital(); drawSpark(); floatDelta(delta,anchor);
+  if(delta>0){ moneyRain(Math.min(20,7+state.streak*2)); } else { crashFX(); }
+}
+function applyCorrect(base,anchor,withMult=true){
+  state.streak++;
+  const mult=withMult?Math.min(4,state.streak):1;
+  const sum=base*mult;
+  payout(sum,anchor); withMult?SFX.cash():SFX.ok(); updateStreakUI();
+  return sum;
+}
+function applyWrong(penalty,anchor){
+  state.streak=0; payout(-penalty,anchor); SFX.bad(); updateStreakUI();
+}
+
+/* ═══════════ НАВИГАЦИЯ ПО ЭКРАНАМ ═══════════ */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.hidden=true);
+  const el=document.getElementById(id); el.hidden=false; el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
+}
+function startGame(){
+  state=freshState();
+  $('#hud').hidden=false; $('#hudCap').textContent=fmt(state.cap); updateStreakUI(); drawSpark();
+  show('scr-game'); renderSplash(1,null);
+}
+$('#startBtn').onclick=()=>{SFX.click();startGame();};
+$('#replayBtn').onclick=()=>{SFX.click();startGame();};
+
+/* ═══════════ ЗАСТАВКИ РАУНДОВ ═══════════ */
+const SPLASH=[
+ {n:'01',t:'БИНАРНЫЕ ОПЦИОНЫ',p:'В каждом предложении — развилка. Вложи деньги в правильное слово.'},
+ {n:'02',t:'ФЬЮЧЕРСЫ НА ЗНАЧЕНИЯ',p:'Сведи пароним с его значением. Промах — штраф от маржевого отдела.'},
+ {n:'03',t:'АУДИТ ПО ФОРМАТУ ФИПИ',p:'Найди предложение, где пароним употреблён неверно. Точный формат задания 5 ЕГЭ.'},
+ {n:'04',t:'БЛИЦ НА ВОЛАТИЛЬНОСТИ',p:'Значение на экране — и 8 секунд на сделку. Время здесь буквально деньги.'},
+ {n:'05',t:'СДЕЛКА ВЕКА',p:'Один вопрос. Ставка — всё. Волки не ошибаются… почти.'}
+];
+function renderSplash(n,prevPL){
+  const s=SPLASH[n-1];
+  $('#gameWrap').innerHTML=`
+   <div class="splash">
+     ${prevPL!==null?`<div class="prev-pl mono">ИТОГ РАУНДА ${n-1}: <b style="color:${prevPL>=0?'var(--up)':'var(--down)'}">${prevPL>=0?'+':'−'}${fmt(Math.abs(prevPL)).slice(1)}</b></div>`:''}
+     <div class="splash-num">РАУНД ${s.n}</div>
+     <div class="splash-title" id="spTitle">${s.t}</div>
+     <p>${s.p}</p>
+     <button class="btn" id="spBtn">${n===5?'ПОЙТИ ВА-БАНК →':'ОТКРЫТЬ ПОЗИЦИЮ →'}</button>
+   </div>`;
+  scramble($('#spTitle'));
+  $('#spBtn').onclick=()=>{SFX.click();state.round=n;state.roundStart=state.cap;markDots(n);ROUNDS[n]();};
+  window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
+}
+function roundEnd(n){
+  const pl=state.cap-state.roundStart; state.pl[n]=pl;
+  if(n<5) renderSplash(n+1,pl); else { SFX.win(); buildResults(); show('scr-results'); }
+}
+
+/* ═══════════ РАУНД 1: БИНАРНЫЕ ОПЦИОНЫ ═══════════ */
+const R1=[
+ {before:'Брокер ',after:' пальто и вышел с биржи под дождь.',a:'НАДЕЛ',b:'ОДЕЛ',ans:'НАДЕЛ',
+  note:'НАДЕТЬ что-то на себя (одежду), ОДЕТЬ кого-то. Мнемоника брокера: «одеть Надежду, надеть одежду».'},
+ {before:'',after:' биржи подписал договор на брокерское обслуживание.',a:'АБОНЕНТ',b:'АБОНЕМЕНТ',ans:'АБОНЕНТ',
+  note:'АБОНЕНТ — человек или номер (тот, кто пользуется). АБОНЕМЕНТ — документ, дающий право.'},
+ {before:'Письмо вернулось отправителю: ',after:' указал неверный индекс.',a:'АДРЕСАНТ',b:'АДРЕСАТ',ans:'АДРЕСАНТ',
+  note:'АДРЕСАНТ отправляет, АДРЕСАТ получает. Ошибся отправитель — индекс неверный у адресанта.'},
+ {before:'Полный ',after:' в финансах, он принял фьючерс за десерт.',a:'НЕВЕЖДА',b:'НЕВЕЖА',ans:'НЕВЕЖДА',
+  note:'НЕВЕЖДА — необразованный, несведущий. НЕВЕЖА — грубый, невоспитанный.'},
+ {before:'Его выход на совете директоров был ',after:': золотые запонки, идеальная пауза.',a:'ЭФФЕКТНЫМ',b:'ЭФФЕКТИВНЫМ',ans:'ЭФФЕКТНЫМ',
+  note:'ЭФФЕКТНЫЙ — производящий впечатление. ЭФФЕКТИВНЫЙ — дающий результат.'}
+];
+function round1(){
+  let i=0;
+  const render=()=>{
+    const q=R1[i];
+    $('#gameWrap').innerHTML=`
+     <div class="round-head"><span class="round-tag">РАУНД 01 · БИНАРНЫЕ ОПЦИОНЫ</span><span class="round-count">СДЕЛКА ${i+1} / ${R1.length}</span></div>
+     <div class="panel">
+       <div class="sent">${q.before}<span class="blank" id="blank">________</span>${q.after}</div>
+       <div class="opts">
+         <button class="opt" data-w="${q.a}">${q.a}</button>
+         <button class="opt" data-w="${q.b}">${q.b}</button>
+       </div>
+       <div class="expl" id="expl"><b>ЗАПИСЬ В БЛОКНОТ</b>${q.note}</div>
+       <div class="next-row" id="nextRow"></div>
+     </div>`;
+    $('#gameWrap').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const ok=b.dataset.w===q.ans, bl=$('#blank');
+      $('#gameWrap').querySelectorAll('.opt').forEach(x=>{x.disabled=true; x.classList.add(x.dataset.w===q.ans?'ok':'bad');});
+      bl.textContent=q.ans; bl.classList.add('filled','ok');
+      $('#expl').classList.add('show');
+      ok?applyCorrect(1000,b):applyWrong(1500,b);
+      $('#nextRow').innerHTML=`<button class="btn btn-sm" id="nx">${i===R1.length-1?'ЗАКРЫТЬ РАУНД →':'СЛЕДУЮЩАЯ СДЕЛКА →'}</button>`;
+      $('#nx').onclick=()=>{SFX.click(); i++; i<R1.length?render():roundEnd(1);};
+    });
+  };
+  render();
+}
+
+/* ═══════════ РАУНД 2: ФЬЮЧЕРСЫ НА ЗНАЧЕНИЯ ═══════════ */
+const R2=[
+ {w:'АБОНЕМЕНТ',d:'Документ на право пользования: в бассейн, на лекции, в спортзал'},
+ {w:'АДРЕСАТ',d:'Тот, кому адресованы письмо, посылка или телеграмма'},
+ {w:'ВЕТРЕНЫЙ',d:'День — с ветром; человек — легкомысленный'},
+ {w:'НЕВЕЖА',d:'Невоспитанный, грубый человек'}
+];
+function round2(){
+  const defs=[...R2].sort(()=>Math.random()-.5);
+  let picked=null, done=0;
+  $('#gameWrap').innerHTML=`
+   <div class="round-head"><span class="round-tag">РАУНД 02 · ФЬЮЧЕРСЫ НА ЗНАЧЕНИЯ</span><span class="round-count">ПАЙ ${done} / 4</span></div>
+   <div class="panel"><div class="match-grid">
+     <div class="match-col"><div class="match-lab">АКТИВ</div>${R2.map(x=>`<button class="chip chip-word" data-w="${x.w}">${x.w}</button>`).join('')}</div>
+     <div class="match-col"><div class="match-lab">ЗНАЧЕНИЕ ЛОТА</div>${defs.map(x=>`<button class="chip chip-def" data-w="${x.w}">${x.d}</button>`).join('')}</div>
+   </div><div class="audit-msg" id="m2"></div></div>`;
+  $('#gameWrap').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    if(c.classList.contains('done')) return; SFX.click();
+    if(!picked){ picked=c; c.classList.add('sel'); return; }
+    if(picked===c){ c.classList.remove('sel'); picked=null; return; }
+    if(picked.classList.contains('chip-word')===c.classList.contains('chip-word')){ picked.classList.remove('sel'); picked=c; c.classList.add('sel'); return; }
+    const [wc,dc]=picked.classList.contains('chip-word')?[picked,c]:[c,picked];
+    if(wc.dataset.w===dc.dataset.w){
+      wc.classList.add('done'); dc.classList.add('done'); wc.classList.remove('sel'); dc.classList.remove('sel');
+      applyCorrect(800,dc,false); $('#m2').textContent=''; done++;
+      $('#gameWrap').querySelector('.round-count').textContent=`ПАЙ ${done} / 4`;
+      if(done===4){ $('#m2').innerHTML='<button class="btn btn-sm" id="nx2">ЗАКРЫТЬ РАУНД →</button>'; $('#nx2').onclick=()=>{SFX.click();roundEnd(2);}; }
+      picked=null;
+    }else{
+      wc.classList.add('err'); dc.classList.add('err');
+      setTimeout(()=>{wc.classList.remove('err','sel');dc.classList.remove('err');},420);
+      applyWrong(300,dc); $('#m2').style.color='var(--down)'; $('#m2').textContent='Контракт не сошёлся. Штраф −$300.';
+      picked=null;
+    }
+  });
+}
+
+/* ═══════════ РАУНД 3: АУДИТ ПО ФОРМАТУ ФИПИ ═══════════ */
+const R3=[
+ {err:0,rows:[
+   'Компания <span class="hl">ПРЕДСТАВИЛА</span> клиентам скидку 30% на все услуги.',
+   '<span class="hl">НАДЕТЬ</span> костюм-тройку брокеру помог ассистент.',
+   '<span class="hl">ЭФФЕКТИВНАЯ</span> стратегия удвоила продажи за квартал.',
+   'В кассе мне оформили <span class="hl">АБОНЕМЕНТ</span> в зал на год.'],
+  note:'Скидку, кредит, отпуск, слово — ПРЕДОСТАВЛЯЮТ (отдают в пользование). Отчёт, документы, доказательства — ПРЕДСТАВЛЯЮТ (предъявляют).'},
+ {err:1,rows:[
+   '<span class="hl">ЖИЛОЙ</span> квартал снесли ради нового бизнес-центра.',
+   'Инвестор оказался <span class="hl">ДОВЕРИТЕЛЬНЫМ</span> и вложил всё в пирамиду.',
+   'Её <span class="hl">ЭФФЕКТНОЕ</span> выступление сорвало овации на форуме.',
+   'Секретарь перепутал <span class="hl">АДРЕСАТА</span>, и контракт ушёл конкурентам.'],
+  note:'ДОВЕРЧИВЫЙ — склонный доверять (человек). ДОВЕРИТЕЛЬНЫЙ — основанный на доверии (тон, беседа, отношения).'}
+];
+function round3(){
+  let ai=0;
+  const render=()=>{
+    const a=R3[ai];
+    $('#gameWrap').innerHTML=`
+     <div class="round-head"><span class="round-tag">РАУНД 03 · АУДИТ (ФОРМАТ ЗАДАНИЯ 5)</span><span class="round-count">АУДИТ ${ai+1} / ${R3.length}</span></div>
+     <div class="panel">
+       <p style="color:var(--mut);margin-bottom:18px">В одном из предложений выделенное слово употреблено <b style="color:var(--cream)">неверно</b>. Найди его — как в задании 5 ЕГЭ.</p>
+       ${a.rows.map((r,i)=>`<div class="audit-row" data-i="${i}"><span class="idx">0${i+1}</span><span>${r}</span></div>`).join('')}
+       <div class="audit-msg" id="msg3"></div>
+       <div class="expl" id="expl3"><b>РАЗБОР АУДИТОРА</b>${a.note}</div>
+       <div class="next-row" id="next3"></div>
+     </div>`;
+    $('#gameWrap').querySelectorAll('.audit-row').forEach(row=>row.onclick=()=>{
+      if(row.classList.contains('off')) return;
+      if(+row.dataset.i===a.err){
+        row.classList.add('found'); $('#msg3').textContent='';
+        $('#gameWrap').querySelectorAll('.audit-row').forEach(r=>r.classList.add('off'));
+        applyCorrect(2500,row); $('#expl3').classList.add('show');
+        $('#next3').innerHTML=`<button class="btn btn-sm" id="nx3">${ai===R3.length-1?'ЗАКРЫТЬ РАУНД →':'СЛЕДУЮЩИЙ АУДИТ →'}</button>`;
+        $('#nx3').onclick=()=>{SFX.click(); ai++; ai<R3.length?render():roundEnd(3);};
+      }else{
+        row.classList.add('badpick','off');
+        applyWrong(1000,row);
+        $('#msg3').textContent='Здесь всё чисто. Ищи дальше. −$1 000.';
+      }
+    });
+  };
+  render();
+}
+
+/* ═══════════ РАУНД 4: БЛИЦ ═══════════ */
+const R4=[
+ {d:'Тот, кто отправляет письмо, посылку или груз',w:'АДРЕСАНТ',o:['АДРЕСАТ','АДРЕСАНТ','АБОНЕНТ']},
+ {d:'Приносящий результат, дающий эффект: «___ метод»',w:'ЭФФЕКТИВНЫЙ',o:['ЭФФЕКТНЫЙ','ЭКОНОМИЧНЫЙ','ЭФФЕКТИВНЫЙ']},
+ {d:'Невоспитанный, грубый человек',w:'НЕВЕЖА',o:['НЕВЕЖДА','НЕВЗРАЧНЫЙ','НЕВЕЖА']},
+ {d:'Документ, дающий право пользования чем-либо',w:'АБОНЕМЕНТ',o:['АБОНЕМЕНТ','АБОНЕНТ','АНОНС']},
+ {d:'«___ дом», «___ фонд» — предназначенный для жилья',w:'ЖИЛОЙ',o:['ЖИЛИЩНЫЙ','ЖИЗНЕННЫЙ','ЖИЛОЙ']},
+ {d:'Человек, несведущий в какой-либо области',w:'НЕВЕЖДА',o:['НЕВЕЖА','НЕВЕЖДА','НЕВИДАЛЬ']}
+];
+function round4(){
+  let i=0, timer=null, ticker=null, locked=false;
+  const TIME=8000;
+  const render=()=>{
+    const q=R4[i]; locked=false;
+    $('#gameWrap').innerHTML=`
+     <div class="round-head"><span class="round-tag">РАУНД 04 · БЛИЦ НА ВОЛАТИЛЬНОСТИ</span><span class="round-count">ЛОТ ${i+1} / ${R4.length} · 8 СЕК</span></div>
+     <div class="panel">
+       <div class="tbar"><i id="tfill"></i></div>
+       <div class="def-card">${q.d}</div>
+       <div class="opts opts3">${q.o.map(o=>`<button class="opt" data-w="${o}">${o}</button>`).join('')}</div>
+       <div class="next-row" id="next4"></div>
+     </div>`;
+    const fill=$('#tfill'); void fill.offsetWidth;
+    fill.style.transition=`width ${TIME}ms linear`; fill.style.width='0%';
+    const t0=performance.now();
+    ticker=setInterval(()=>{ const left=TIME-(performance.now()-t0); if(left<3000&&left>0) SFX.tick(); },1000);
+    timer=setTimeout(()=>answer(null),TIME);
+    $('#gameWrap').querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(b));
+    function answer(btn){
+      if(locked) return; locked=true;
+      clearTimeout(timer); clearInterval(ticker); fill.style.transition='none';
+      const left=Math.max(0,TIME-(performance.now()-t0));
+      const ok=btn && btn.dataset.w===q.w;
+      $('#gameWrap').querySelectorAll('.opt').forEach(x=>{x.disabled=true; if(x.dataset.w===q.w)x.classList.add('ok'); else if(x===btn)x.classList.add('bad');});
+      if(ok){
+        state.streak++; const mult=Math.min(4,state.streak); const sum=800*mult+Math.round(left/1000)*100;
+        payout(sum,btn); SFX.cash(); updateStreakUI();
+      }else{ applyWrong(1500,btn); }
+      $('#next4').innerHTML=`<button class="btn btn-sm" id="nx4">${i===R4.length-1?'К СДЕЛКЕ ВЕКА →':'СЛЕДУЮЩИЙ ЛОТ →'}</button>`;
+      $('#nx4').onclick=()=>{SFX.click(); i++; i<R4.length?render():roundEnd(4);};
+    }
+  };
+  render();
+}
+
+/* ═══════════ РАУНД 5: СДЕЛКА ВЕКА ═══════════ */
+function round5(){
+  $('#gameWrap').innerHTML=`
+   <div class="round-head"><span class="round-tag">РАУНД 05 · СДЕЛКА ВЕКА</span><span class="round-count">СТАВКА: ±$5 000</span></div>
+   <div class="panel">
+     <div class="sent">Юрист <span class="blank" id="blank">________</span> суду документы, которые решили исход сделки.</div>
+     <div class="opts" id="r5opts">
+       <button class="opt" data-w="ПРЕДСТАВИЛ">ПРЕДСТАВИЛ</button>
+       <button class="opt" data-w="ПРЕДОСТАВИЛ">ПРЕДОСТАВИЛ</button>
+     </div>
+     <div class="processing" id="proc"><div class="proc-txt">ОБРАБОТКА СДЕЛКИ БИРЖЕЙ</div><div class="proc-bars"><i></i><i></i><i></i><i></i></div></div>
+     <div class="expl" id="expl5"><b>ВЕРДИКТ БИРЖИ</b>ПРЕДСТАВИТЬ суду — предъявить (документы, доказательства, отчёт). ПРЕДОСТАВИТЬ — отдать в пользование (кредит, отпуск, слово).</div>
+     <div class="next-row" id="next5"></div>
+   </div>`;
+  $('#gameWrap').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.w==='ПРЕДСТАВИЛ';
+    $('#r5opts').style.display='none'; $('#proc').classList.add('show');
+    [0,.4,.8].forEach(t=>setTimeout(()=>SFX.tick(),t*1000));
+    setTimeout(()=>{
+      $('#proc').classList.remove('show');
+      $('#blank').textContent='ПРЕДСТАВИЛ'; $('#blank').classList.add('filled','ok');
+      $('#expl5').classList.add('show');
+      if(ok){ applyCorrect(5000,b,false); } else { applyWrong(3000,b); }
+      $('#next5').innerHTML=`<button class="btn" id="nx5">ОТЧЁТ АКЦИОНЕРАМ →</button>`;
+      $('#nx5').onclick=()=>{SFX.click(); roundEnd(5);};
+    }, RM?200:1700);
+  });
+}
+const ROUNDS={1:round1,2:round2,3:round3,4:round4,5:round5};
+
+/* ═══════════ РЕЗУЛЬТАТЫ ═══════════ */
+function rankOf(cap){
+  if(cap>=36000) return ['ЛЕГЕНДА ПАРОНИМ-СТРИТ','Ты не сдаёшь экзамен — экзамен сдаётся тебе. Паронимы бегут за тобой толпой.'];
+  if(cap>=26000) return ['ВОЛК ПАРОНИМ-СТРИТ','Хищник рынка. Задание 5 закрывается с закрытыми глазами и открытым портфелем.'];
+  if(cap>=18000) return ['СТАРШИЙ БРОКЕР','Уверенная игра. Пара просчётов — и ты уже в лиге волков.'];
+  if(cap>=10000) return ['БИРЖЕВОЙ АНАЛИТИК','Капитал сохранён, но рынок ждёт от тебя большего. Загляни в досье.'];
+  return ['ЖЕРТВА МАРЖИН-КОЛЛА','Рынок паронимов тебя переиграл. Открой досье инсайдера и вернись за реваншем.'];
+}
+function drawBigChart(svg,data){
+  const w=700,h=240,p=30,min=Math.min(...data),max=Math.max(...data),span=(max-min)||1;
+  const X=i=>p+i*(w-2*p)/(data.length-1), Y=v=>h-p-(v-min)/span*(h-2*p);
+  let g='';
+  for(let i=1;i<5;i++){ const y=p+i*(h-2*p)/5; g+=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="rgba(230,185,74,.1)" stroke-width="1"/>`; }
+  const pts=data.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const up=data[data.length-1]>=data[0], col=up?'#2fe08a':'#ff5d5d';
+  svg.innerHTML=`${g}
+   <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".3"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+   <polygon points="${pts} ${X(data.length-1)},${h-p} ${X(0)},${h-p}" fill="url(#ag)"/>
+   <polyline class="drawline" pathLength="100" points="${pts}" fill="none" stroke="${col}" stroke-width="2.5"/>
+   <circle cx="${X(data.length-1)}" cy="${Y(data[data.length-1])}" r="5" fill="${col}"/>
+   <text x="${w-p}" y="${Y(data[data.length-1])-12}" fill="${col}" font-size="13" text-anchor="end" font-family="IBM Plex Mono">${fmt(data[data.length-1])}</text>`;
+}
+function buildResults(){
+  const [r,d]=rankOf(state.cap);
+  $('#resRank').textContent=r; $('#resDesc').textContent=d;
+  const rc=$('#resCap'); rc.textContent=fmt(state.cap); rc.classList.toggle('neg',state.cap<10000);
+  const pct=Math.round((state.cap-10000)/10000*100);
+  $('#resPct').textContent=(pct>=0?'+':'')+pct+'%'; $('#resPct').style.color=pct>=0?'var(--up)':'var(--down)';
+  $('#plTable').innerHTML=state.pl.map((v,i)=>`<tr><td>РАУНД 0${i} · ${SPLASH[i].t}</td><td class="${v>=0?'pos':'neg'}">${v>=0?'+':'−'}${fmt(Math.abs(v)).slice(1)}</td></tr>`).join('');
+  requestAnimationFrame(()=>drawBigChart($('#resChart'),state.hist));
+}
+$('#copyBtn').onclick=async e=>{
+  const [r]=rankOf(state.cap);
+  const txt=`🐺 ВОЛК С ПАРОНИМ-СТРИТ — ОТЧЁТ\nКапитал: $10 000 → ${fmt(state.cap)}\nРанг: ${r}\n${state.pl.map((v,i)=>`Раунд ${i+1}: ${v>=0?'+':'−'}${fmt(Math.abs(v)).slice(1)}`).join('\n')}\nСдано на Пароним-стрит · задание 5 ЕГЭ`;
+  try{ await navigator.clipboard.writeText(txt); }catch(err){}
+  const b=e.currentTarget; b.textContent='СКОПИРОВАНО ✓'; b.classList.add('copied');
+  setTimeout(()=>{b.textContent='СКОПИРОВАТЬ ОТЧЁТ';b.classList.remove('copied');},2200);
+};
+
+/* ═══════════ ДОСЬЕ ИНСАЙДЕРА ═══════════ */
+const DOSSIER=[
+ {t:'Одеть / Надеть',tag:'глаг',m:'<b>Одеть</b> — кого-то. <b>Надеть</b> — что-то (на себя или на кого-то).',ex:'Одеть ребёнка · надеть пальто'},
+ {t:'Абонент / Абонемент',tag:'сущ',m:'<b>Абонент</b> — пользователь (человек, номер). <b>Абонемент</b> — документ на право пользования.',ex:'Абонент недоступен · абонемент в бассейн'},
+ {t:'Адресат / Адресант',tag:'сущ',m:'<b>Адресат</b> — получатель. <b>Адресант</b> — отправитель.',ex:'Адресат прочитал · адресант отправил'},
+ {t:'Представить / Предоставить',tag:'глаг',m:'<b>Представить</b> — предъявить, сообщить. <b>Предоставить</b> — отдать в пользование.',ex:'Представить отчёт · предоставить кредит'},
+ {t:'Эффектный / Эффективный',tag:'прил',m:'<b>Эффектный</b> — впечатляющий. <b>Эффективный</b> — дающий результат.',ex:'Эффектный выход · эффективный метод'},
+ {t:'Экономный / Экономичный',tag:'прил',m:'<b>Экономный</b> — бережливый (человек). <b>Экономичный</b> — малозатратный (механизм).',ex:'Экономный хозяин · экономичный двигатель'},
+ {t:'Невежа / Невежда',tag:'сущ',m:'<b>Невежа</b> — грубиян. <b>Невежда</b> — необразованный, несведущий.',ex:'Невежа не поздоровался · невежда в физике'},
+ {t:'Ветреный / Ветряной',tag:'прил',m:'<b>Ветреный</b> — с ветром; легкомысленный. <b>Ветряной</b> — работающий на ветре.',ex:'Ветреный день · ветряная мельница'},
+ {t:'Доверительный / Доверчивый',tag:'прил',m:'<b>Доверительный</b> — основанный на доверии. <b>Доверчивый</b> — склонный доверять.',ex:'Доверительный тон · доверчивый инвестор'},
+ {t:'Жилой / Жилищный',tag:'прил',m:'<b>Жилой</b> — предназначенный для жилья. <b>Жилищный</b> — связанный с жильём как темой.',ex:'Жилой дом · жилищный вопрос'},
+ {t:'Командированный / Командировочный',tag:'смеш',m:'<b>Командированный</b> — человек в командировке. <b>Командировочный</b> — относящийся к командировке.',ex:'Командированный инженер · командировочные расходы'},
+ {t:'Драматический / Драматичный',tag:'прил',m:'<b>Драматический</b> — относящийся к драме. <b>Драматичный</b> — напряжённый, волнующий.',ex:'Драматический кружок · драматичный финал'},
+ {t:'Практический / Практичный',tag:'прил',m:'<b>Практический</b> — связанный с практикой. <b>Практичный</b> — выгодный, удобный.',ex:'Практические занятия · практичная одежда'},
+ {t:'Дипломатический / Дипломатичный',tag:'прил',m:'<b>Дипломатический</b> — относящийся к дипломатии. <b>Дипломатичный</b> — тактичный.',ex:'Дипломатическая миссия · дипломатичный ответ'},
+ {t:'Оплатить / Заплатить',tag:'глаг',m:'<b>Оплатить</b> — что-то (без предлога). <b>Заплатить</b> — за что-то.',ex:'Оплатить проезд · заплатить за проезд'},
+ {t:'Хозяйственный / Хозяйский',tag:'прил',m:'<b>Хозяйственный</b> — для хозяйства, деловой. <b>Хозяйский</b> — принадлежащий хозяину.',ex:'Хозяйственный магазин · хозяйский кот'}
+];
+const TAGS={'сущ':'СУЩ','прил':'ПРИЛ','глаг':'ГЛАГ','смеш':'РАЗН'};
+$('#dGrid').innerHTML=DOSSIER.map((c,i)=>`
+ <div class="d-card rv" data-t="${c.tag}" style="--d:${(i%4)*.08}s">
+   <span class="tag">${TAGS[c.tag]}</span><h3>${c.t}</h3><p class="mean">${c.m}</p><div class="ex">▸ ${c.ex}</div>
+ </div>`).join('');
+document.querySelectorAll('#dGrid .rv').forEach(el=>io.observe(el));
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('.fchip'); if(!b) return; SFX.click();
+  document.querySelectorAll('.fchip').forEach(x=>x.classList.remove('act')); b.classList.add('act');
+  const f=b.dataset.f;
+  document.querySelectorAll('.d-card').forEach(c=>c.classList.toggle('hide', f!=='all'&&c.dataset.t!==f));
+});
+</script>
+</body>
+</html>
